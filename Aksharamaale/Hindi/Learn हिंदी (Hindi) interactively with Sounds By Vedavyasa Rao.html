@@ -74,8 +74,10 @@
             "ः",
             "ँ",
             "्",
+            "़",
          ];
 
+         var vowel_kount = 13;
          var kount = 0;
          var startTime = 0;
          var endTime = 0;
@@ -100,7 +102,13 @@
          var ghalant = -1;
          var garkaottu = -1;
 
-         var yogavahas = [13, 14];
+         var anusvara = 11;
+         var visarga = 12;
+         var chandrabindu = 13;
+         var halant_matra = 14;
+
+         var duration = 3;
+         var max_ott_cnt = 3;
 
          var audiodevicetrack = -1;
          var audiodevices = [];
@@ -164,9 +172,9 @@
          function ottcheckboxClicked(cb) {
             if (cb.checked) {
                var otknt = gottakshara.length;
-               if (otknt == 3) {
+               if (otknt == max_ott_cnt) {
                   cb.checked = false;
-                  logit("only  3 conjuncts are allowed");
+                  logit(`only  ${max_ott_cnt} conjuncts are allowed`);
                   return;
                } else {
                   gottakshara[otknt] = CONSONANTS[cb.value] + "्";
@@ -232,6 +240,9 @@
             radioGroup = document.querySelectorAll('input[name="halant"]');
             radioGroup.forEach((radio) => (radio.checked = false));
 
+            radioGroup = document.querySelectorAll('input[name="nukta"]');
+            radioGroup.forEach((radio) => (radio.checked = false));
+
             radioGroup = document.querySelectorAll('input[name="arkaottu"]');
             radioGroup.forEach((radio) => (radio.checked = false));
 
@@ -261,6 +272,9 @@
             var selectedRadiohalant = document.querySelector(
                'input[name="halant"]:checked',
             );
+            var selectedRadionukta = document.querySelector(
+               'input[name="nukta"]:checked',
+            );
             var selectedRadioarkaottu = document.querySelector(
                'input[name="arkaottu"]:checked',
             );
@@ -272,6 +286,7 @@
             gvyanjana = -1;
             gkagunita = -1;
             ghalant = -1;
+            gnukta = -1;
             garkaottu = -1;
             gyogavaha = -1;
 
@@ -282,6 +297,7 @@
                gkagunita = parseInt(selectedRadiokagunita.value);
             if (selectedRadiohalant)
                ghalant = parseInt(selectedRadiohalant.value);
+            if (selectedRadionukta) gnukta = parseInt(selectedRadionukta.value);
             if (selectedRadioarkaottu)
                garkaottu = parseInt(selectedRadioarkaottu.value);
             if (selectedRadioyogavaha)
@@ -295,9 +311,11 @@
                if (gswara == -1) {
                   logit("no vowel selected");
                   return false;
-               }
-               if (ghalant != -1) {
+               } else if (ghalant != -1) {
                   logit("halant cannot be selected");
+                  return false;
+               } else if (gnukta != -1) {
+                  logit("nukta cannot be selected");
                   return false;
                }
             } else if (action == 1) {
@@ -355,7 +373,9 @@
          function generateBarakhadi() {
             const baseConsonant = CONSONANTS[gvyanjana];
             var allmatras = VOWEL_SIGNS.map((matra) => {
-               return baseConsonant + matra;
+               var ret = baseConsonant;
+               if (gnukta != -1) ret += "़";
+               return ret + matra;
             });
 
             if (gyogavaha != -1) {
@@ -374,6 +394,7 @@
                for (let i = 0; i < gottakshara.length; ++i)
                   ret += gottakshara[i];
                ret += baseConsonant;
+               if (gnukta != -1) ret += "़";
                ret += matra;
                if (garkaottu !== -1) ret = "र्" + ret;
                return ret;
@@ -399,8 +420,9 @@
                swarakagunitachars = generateSamyuktaksharBarakhadi();
             if (action == 1 || action == 2) {
                if (gkagunita == 0 && ghalant != -1) {
-                  swarakagunitachars[0] = swarakagunitachars[14];
+                  swarakagunitachars[0] = swarakagunitachars[halant_matra];
                }
+               swarakagunitachars.pop();
                swarakagunitachars.pop();
                swarakagunitachars.pop();
 
@@ -417,7 +439,7 @@
          function populateSwaraKagunitaOttakshara(idx, swarakagunitachars) {
             const table = document.getElementById("vowels");
 
-            for (let i = 0; i < 13; i++) {
+            for (let i = 0; i < vowel_kount; i++) {
                const specificCell = table.rows[1].cells[i];
                specificCell.innerHTML = " ";
             }
@@ -436,7 +458,7 @@
          /**************PLAY VOWELS START********************/
          function playavowel() {
             var offset = 0;
-            var knt = 13;
+            var knt = vowel_kount;
 
             gatherselections();
 
@@ -455,11 +477,12 @@
 
             if (genablesound == 0) return;
 
-            if (gyogavaha == 11 || gyogavaha == 13) offset = 13 * 3;
+            if (gyogavaha == anusvara || gyogavaha == chandrabindu)
+               offset = vowel_kount * duration;
+            else if (gyogavaha == visarga)
+               offset = vowel_kount * duration + anusvara * duration;
 
-            if (gyogavaha == 12) offset = 13 * 3 + 11 * 3;
-
-            if (gyogavaha != -1) knt = 11;
+            if (gyogavaha != -1) knt = anusvara;
 
             if (gswara != -1) playselectedvowel(gswara, offset);
             else playallvowels(offset, knt);
@@ -467,14 +490,14 @@
 
          function playselectedvowel(idx, offset) {
             var et = 2;
-            startTime = offset + parseFloat(idx * 3.0);
+            startTime = offset + parseFloat(idx * duration * 1.0);
             endTime = startTime + parseFloat(et);
             setaudiotrack(0);
             playsound();
          }
 
          function playallvowels(offset, knt) {
-            var et = knt * 3;
+            var et = knt * duration;
             startTime = parseFloat(offset);
             endTime = startTime + parseFloat(et);
             setaudiotrack(0);
@@ -495,33 +518,32 @@
 
             if (genablesound == 0) return;
 
-            if (gyogavaha != -1) {
-               logit("cannot play sound");
-               return;
-            }
-
             if (audiodevices[1].readyState < 2) {
                reloadAndWait(1, "playkagunita");
                return;
             }
 
-            if (document.getElementById("allkg").checked || gkagunita == -1)
-               playallkagunita(gvyanjana);
-            else if (gkagunita == 0) {
+            if (document.getElementById("allkg").checked || gkagunita == -1) {
+               if (gyogavaha == -1) playallkagunita(gvyanjana);
+               else logit("cannot play sound");
+            } else if (gkagunita == 0) {
                if (ghalant != 0 && gyogavaha == -1)
                   playselectedkagunita(gvyanjana, 0);
                else if (gyogavaha != -1) {
                   var temp = gyogavaha;
-                  if (gyogavaha == 13) temp = 11;
+                  if (gyogavaha == chandrabindu) temp = anusvara;
                   playselectedkagunita(gvyanjana, temp);
                }
             } else if (gyogavaha == -1 && ghalant == -1)
                playselectedkagunita(gvyanjana, gkagunita);
+            else logit("cannot play sound");
          }
 
          function playselectedkagunita(akshara, idx) {
             kount = 0;
-            var st = parseFloat(akshara * 13 * 3 + 3 * idx);
+            var st = parseFloat(
+               akshara * vowel_kount * duration + duration * idx,
+            );
             startTime = parseFloat(st);
             endTime = startTime + 2;
             setaudiotrack(1);
@@ -530,8 +552,8 @@
 
          function playallkagunita(akshara) {
             kount = 0;
-            var et = 13 * 3;
-            startTime = parseFloat(akshara * 13 * 3);
+            var et = vowel_kount * duration;
+            startTime = parseFloat(akshara * vowel_kount * duration);
             endTime = startTime + parseFloat(et);
             setaudiotrack(1);
             playsound();
@@ -687,6 +709,11 @@
             }
          }
 
+         function newcalllist() {
+            const dropdown = document.getElementById("recall-list");
+            dropdown.innerHTML = "";
+         }
+
          function addtorecalllist() {
             var textarea = document.getElementById("playbuffertext");
             if (textarea.value.length == 0) {
@@ -699,6 +726,7 @@
             dropdown.add(newOption);
             dropdown.selectedIndex = dropdown.length - 1;
             decodetexttoliterals();
+            clearbuffer();
          }
 
          function removefromrecalllist() {
@@ -720,7 +748,7 @@
                textarea.value = dropdown.options[dropdown.selectedIndex].text;
                decodetexttoliterals();
             } else {
-               logit("invalid selection");
+               clearbuffer();
                return;
             }
          }
@@ -1023,81 +1051,83 @@
 
          /**************HINDI DECODE START********************/
          var genableenlish = false;
-		 
-		var vowelchars_english = {
-			"\u0905": "a",          // अ
-			"\u0906": "aa",         // आ
-			"\u0907": "i",          // इ
-			"\u0908": "ii",         // ई
-			"\u0909": "u",          // उ
-			"\u090A": "uu",         // ऊ
-			"\u090B": "ri",         // ऋ
-			"\u090F": "e",          // ए
-			"\u0910": "ai",         // ऐ
-			"\u0913": "o",          // ओ
-			"\u0914": "au",         // औ
-			"\u0905\u0902": "am",   // अं
-			"\u0905\u0903": "aha",  // अः
-		};
-		const consonant_eng = {
-			"\u0915": "ka",                  // क
-			"\u0916": "kha",                 // ख
-			"\u0917": "ga",                  // ग
-			"\u0918": "gha",                 // घ
-			"\u0919": "gna",                 // ङ
-			"\u091A": "cha",                 // च
-			"\u091B": "chha",                // छ
-			"\u091C": "ja",                  // ज
-			"\u091D": "jha",                 // झ
-			"\u091E": "jna",                 // ञ
-			"\u091F": "tuh",                 // ट
-			"\u0920": "tuuh",                // ठ
-			"\u0921": "duh",                 // ड
-			"\u0922": "duuh",                // ढ
-			"\u0923": "Na",                  // ण
-			"\u0924": "ta",                  // त
-			"\u0925": "tha",                 // थ
-			"\u0926": "da",                  // द
-			"\u0927": "dha",                 // ध
-			"\u0928": "na",                  // न
-			"\u092A": "pa",                  // प
-			"\u092B": "pha",                 // फ
-			"\u092C": "ba",                  // ब
-			"\u092D": "bha",                 // भ
-			"\u092E": "ma",                  // म
-			"\u092F": "ya",                  // य
-			"\u0930": "ra",                  // र
-			"\u0932": "la",                  // ल
-			"\u0935": "va",                  // व
-			"\u0936": "sha",                 // श
-			"\u0937": "shha",                // ष
-			"\u0938": "sa",                  // स
-			"\u0939": "ha",                  // ह
-			"\u0915\u094D\u0937": "ksha",    // क्ष
-			"\u0924\u094D\u0930": "tra",     // त्र
-			"\u091C\u094D\u091E": "jna",     // ज्ञ
-		};
-		var VOWELSIGNS_english = {
-			"\u093E": "aa",   // ा
-			"\u093F": "i",    // ि
-			"\u0940": "ii",   // ी
-			"\u0941": "u",    // ु
-			"\u0942": "uu",   // ू
-			"\u0943": "ri",   // ृ
-			"\u0947": "e",    // े
-			"\u0948": "ai",   // ै
-			"\u094B": "o",    // ो
-			"\u094C": "au",   // ौ
-			"\u0902": "am",   // ं
-			"\u0903": "aha",  // ः
-			"\u0901": "o"     // ँ
-		};
+
+         var vowelchars_english = {
+            "\u0905": "a", // अ
+            "\u0906": "aa", // आ
+            "\u0907": "i", // इ
+            "\u0908": "ii", // ई
+            "\u0909": "u", // उ
+            "\u090A": "uu", // ऊ
+            "\u090B": "ri", // ऋ
+            "\u090F": "e", // ए
+            "\u0910": "ai", // ऐ
+            "\u0913": "o", // ओ
+            "\u0914": "au", // औ
+            "\u0905\u0902": "am", // अं
+            "\u0905\u0903": "aha", // अः
+         };
+         const consonant_eng = {
+            "\u0915": "ka", // क
+            "\u0916": "kha", // ख
+            "\u0917": "ga", // ग
+            "\u0918": "gha", // घ
+            "\u0919": "gna", // ङ
+            "\u091A": "cha", // च
+            "\u091B": "chha", // छ
+            "\u091C": "ja", // ज
+            "\u091D": "jha", // झ
+            "\u091E": "jna", // ञ
+            "\u091F": "tuh", // ट
+            "\u0920": "tuuh", // ठ
+            "\u0921": "duh", // ड
+            "\u0922": "duuh", // ढ
+            "\u0923": "Na", // ण
+            "\u0924": "ta", // त
+            "\u0925": "tha", // थ
+            "\u0926": "da", // द
+            "\u0927": "dha", // ध
+            "\u0928": "na", // न
+            "\u092A": "pa", // प
+            "\u092B": "pha", // फ
+            "\u092C": "ba", // ब
+            "\u092D": "bha", // भ
+            "\u092E": "ma", // म
+            "\u092F": "ya", // य
+            "\u0930": "ra", // र
+            "\u0932": "la", // ल
+            "\u0935": "va", // व
+            "\u0936": "sha", // श
+            "\u0937": "shha", // ष
+            "\u0938": "sa", // स
+            "\u0939": "ha", // ह
+            "\u0915\u094D\u0937": "ksha", // क्ष
+            "\u0924\u094D\u0930": "tra", // त्र
+            "\u091C\u094D\u091E": "Jna", // ज्ञ
+         };
+         var VOWELSIGNS_english = {
+            "\u093E": "aa", // ा
+            "\u093F": "i", // ि
+            "\u0940": "ii", // ी
+            "\u0941": "u", // ु
+            "\u0942": "uu", // ू
+            "\u0943": "ri", // ृ
+            "\u0947": "e", // े
+            "\u0948": "ai", // ै
+            "\u094B": "o", // ो
+            "\u094C": "au", // ौ
+            "\u0902": "am", // ं
+            "\u0903": "aha", // ः
+            "\u0901": "o", // ँ
+         };
 
          function splitHindiV2(text) {
+            // Decode HTML numeric entities for Blogspot
             text = String(text).replace(
                /&#(?:x([0-9a-f]+)|([0-9]+));/gi,
                function (match, hex, dec) {
                   const n = parseInt(hex || dec, hex ? 16 : 10);
+
                   return n >= 0 &&
                      n <= 0x10ffff &&
                      !(n >= 0xd800 && n <= 0xdfff)
@@ -1106,28 +1136,39 @@
                },
             );
 
-            const chars = Array.from(text.normalize("NFC"));
+            // Decompose nukta consonants
+            const chars = Array.from(text.normalize("NFD"));
+
             const result = [];
-            const HALANT = "\u094D";
+
+            const HALANT = "\u094D"; // ्
+            const NUKTA = "\u093C"; // ़
+            const RA = "\u0930"; // र
 
             let group = [];
             let rephaPending = false;
 
+            // Consonants
             const isConsonant = (ch) =>
                /^[\u0915-\u0939\u0958-\u095F]$/u.test(ch);
 
+            // Matras
             const isMatra = (ch) =>
                /^[\u093A-\u093B\u093E-\u094C\u094E-\u094F\u0962-\u0963]$/u.test(
                   ch,
                );
 
+            // Ayogavaha
             const isAyogavaha = (ch) =>
-               ch === "\u0901" || ch === "\u0902" || ch === "\u0903";
+               ch === "\u0901" || // ँ
+               ch === "\u0902" || // ं
+               ch === "\u0903"; // ः
 
+            // Independent vowels
             const isVowel = (ch) => /^[\u0904-\u0914\u0960-\u0961]$/u.test(ch);
 
             function flush() {
-               if (group.length) {
+               if (group.length > 0) {
                   result.push(group);
                   group = [];
                }
@@ -1138,18 +1179,23 @@
                const next = chars[i + 1] || "";
                const after = chars[i + 2] || "";
 
-               // Repha: र् + consonant
-               if (ch === "र" && next === HALANT && isConsonant(after)) {
+               // Repha
+               if (ch === RA && next === HALANT && isConsonant(after)) {
                   flush();
-                  group.push("र्");
+                  group.push(RA + HALANT);
                   rephaPending = true;
                   i++;
                }
 
-               // Normal conjunct: क् + त
+               // Samyuktakshara
                else if (ch === HALANT && isConsonant(next)) {
-                  if (group.length) {
-                     group[group.length - 1] += HALANT;
+                  if (group.length > 0) {
+                     // Handle consonant followed by nukta and halant
+                     if (group[group.length - 1] === NUKTA) {
+                        group.push(HALANT);
+                     } else {
+                        group[group.length - 1] += HALANT;
+                     }
                   } else {
                      group.push(HALANT);
                   }
@@ -1159,33 +1205,34 @@
                   rephaPending = false;
                }
 
-               // Matras, anusvara, chandrabindu, visarga
-               else if (isMatra(ch) || isAyogavaha(ch)) {
+               // Matras, ayogavaha and nukta
+               else if (isMatra(ch) || isAyogavaha(ch) || ch === NUKTA) {
                   group.push(ch);
                }
 
-               // Final halant
+               // Standalone halant
                else if (ch === HALANT) {
                   group.push(ch);
                }
 
-               // New consonant
+               // Consonants
                else if (isConsonant(ch)) {
                   if (!rephaPending) {
                      flush();
                   }
+
                   group.push(ch);
                   rephaPending = false;
                }
 
-               // Independent Hindi vowels
+               // Independent vowels
                else if (isVowel(ch)) {
                   flush();
                   group.push(ch);
                   rephaPending = false;
                }
 
-               // Spaces, punctuation, emojis
+               // Spaces, newlines, punctuation, emojis, etc.
                else {
                   flush();
                   rephaPending = false;
@@ -1194,18 +1241,29 @@
             }
 
             flush();
+
             return result;
          }
 
          function formatIndic(text, splitFunction, HALANT) {
-            const indicRegex =
-               HALANT === "\u094D"
-                  ? /^\p{Script=Devanagari}$/u
-                  : /^\p{Script=Kannada}$/u;
+            // Normalize newlines
+            text = String(text).replace(/\r\n?/g, "\n");
+
+            // Preserve newlines and blank lines
+            if (text.includes("\n")) {
+               return text
+                  .split("\n")
+                  .map((line) => formatIndic(line, splitFunction, HALANT))
+                  .join("<br>");
+            }
+
+            const NUKTA = "\u093C"; // ़
+
+            const indicRegex = /^\p{Script_Extensions=Devanagari}$/u;
 
             return (
                splitFunction(text)
-                  // Retain only Indic letters and combining marks
+                  // Retain only Hindi letters and combining marks
                   .map((group) =>
                      group.filter((ch) =>
                         Array.from(ch).every(
@@ -1222,16 +1280,24 @@
                         "[" +
                         group
                            .map((ch, index) => {
+                              // English disabled
                               if (!genableenlish) {
                                  return ch;
                               }
 
-                              const next = group[index + 1] || "";
+                              let next = group[index + 1] || "";
+
+                              // Skip nukta when checking the following
+                              // matra, ayogavaha or halant
+                              if (next === NUKTA) {
+                                 next = group[index + 2] || "";
+                              }
 
                               // Full consonant
                               if (consonant_eng[ch] !== undefined) {
                                  let eng = consonant_eng[ch];
 
+                                 // Remove trailing 'a'
                                  if (
                                     VOWELSIGNS_english[next] !== undefined ||
                                     next.startsWith(HALANT)
@@ -1240,18 +1306,6 @@
                                  }
 
                                  return ch + "(" + eng + ")";
-                              }
-
-                              // Kannada ottakshara
-                              if (ch.startsWith(HALANT)) {
-                                 const base = ch.slice(1);
-                                 const eng = consonant_eng[base];
-
-                                 if (eng !== undefined) {
-                                    return (
-                                       ch + "(" + eng.replace(/a$/, "") + ")"
-                                    );
-                                 }
                               }
 
                               // Hindi half consonant or Repha
@@ -1276,17 +1330,19 @@
                                  return ch + "(" + VOWELSIGNS_english[ch] + ")";
                               }
 
+                              // Nukta and standalone halant
                               return ch;
                            })
                            .join(", ") +
                         "]",
                   )
+
                   .join("")
             );
          }
 
          function formatHindiV2(text) {
-            return formatIndic(text, splitHindiV2, "\u094D", "\u093E");
+            return formatIndic(text, splitHindiV2, "\u094D");
          }
          function printHindiUnicode() {
             var hindiStr = document.getElementById("playbuffertext").value;
@@ -1357,6 +1413,10 @@
 
          .radio-halant {
             accent-color: #383838;
+         }
+
+         .radio-nukta {
+            accent-color: #fff100;
          }
 
          td {
@@ -1447,6 +1507,14 @@
             font-size: 85%;
             margin-left: 5px;
             color: #383838;
+            font-weight: normal;
+         }
+
+         .sub-nukta {
+            vertical-align: sub;
+            font-size: 85%;
+            margin-left: 5px;
+            color: #fff100;
             font-weight: normal;
          }
 
@@ -1583,7 +1651,7 @@
                   "
                >
                   Vowels/स्वर (🔵), Matras /मात्रा (🔴), Halant/हलंत(⚫),
-                  yogavaha/अयोगवाह(🟤)</span
+                  yogavaha/अयोगवाह(🟤),nukta/नुक़्ता(🟡)</span
                >
             </td>
          </tr>
@@ -1594,7 +1662,8 @@
             <td>
                <div class="vw">
                   <sup>a</sup>अ<sub class="sub-kg">◌</sub>
-                  <sub class="sub-halant">्</sub><br />
+                  <sub class="sub-halant">्</sub>
+                  <sub class="sub-halant">़</sub><br />
                   <input name="swara" type="radio" class="radio-vw" value="0" />
                   <input
                      name="kagunita"
@@ -1607,6 +1676,12 @@
                      type="radio"
                      class="radio-halant"
                      value="14"
+                  />
+                  <input
+                     name="nukta"
+                     type="radio"
+                     class="radio-nukta"
+                     value="15"
                   />
                </div>
             </td>
@@ -1767,19 +1842,19 @@
          </tr>
 
          <tr>
-            <td>&nbsp;</td>
-            <td>&nbsp;</td>
-            <td>&nbsp;</td>
-            <td>&nbsp;</td>
-            <td>&nbsp;</td>
-            <td>&nbsp;</td>
-            <td>&nbsp;</td>
-            <td>&nbsp;</td>
-            <td>&nbsp;</td>
-            <td>&nbsp;</td>
-            <td>&nbsp;</td>
-            <td>&nbsp;</td>
-            <td>&nbsp;</td>
+            <td style="text-align: center">&nbsp;</td>
+            <td style="text-align: center">&nbsp;</td>
+            <td style="text-align: center">&nbsp;</td>
+            <td style="text-align: center">&nbsp;</td>
+            <td style="text-align: center">&nbsp;</td>
+            <td style="text-align: center">&nbsp;</td>
+            <td style="text-align: center">&nbsp;</td>
+            <td style="text-align: center">&nbsp;</td>
+            <td style="text-align: center">&nbsp;</td>
+            <td style="text-align: center">&nbsp;</td>
+            <td style="text-align: center">&nbsp;</td>
+            <td style="text-align: center">&nbsp;</td>
+            <td style="text-align: center">&nbsp;</td>
          </tr>
       </table>
 
@@ -2514,7 +2589,7 @@
 
                               <td>
                                  <div class="co">
-                                    <sup>jna</sup>ज्ञ<sub class="sub-ot"
+                                    <sup>Jna</sup>ज्ञ<sub class="sub-ot"
                                        >ज्ञ्</sub
                                     >
                                     <br />
@@ -2661,7 +2736,7 @@
                                                 "
                                                 onclick="addtorecalllist()"
                                              >
-                                                📝
+                                                ✂️
                                              </button>
 
                                              <button
@@ -2671,10 +2746,7 @@
                                                 🗑️
                                              </button>
                                              <button
-                                                style="
-                                                   font-size: 12px;
-                                                   visibility: hidden;
-                                                "
+                                                style="font-size: 12px"
                                                 onclick="copyfromrecalllist()"
                                              >
                                                 ⧉
@@ -2713,6 +2785,16 @@
                                                 "
                                                 onchange="handleSelection(this)"
                                              ></select>
+
+                                             <button
+                                                style="
+                                                   font-size: 12px;
+                                                   margin-left: 5px;
+                                                "
+                                                onclick="newcalllist()"
+                                             >
+                                                📝
+                                             </button>
                                           </div>
                                        </td>
                                        <td>
@@ -2742,7 +2824,7 @@
                                                    >
                                                       ➕
                                                       <b class="co">Co</b>
-                                                      🟣🔴🟤⚫
+                                                      🟣🔴🟤⚫🟡
                                                    </button>
                                                 </td>
                                                 <td>
@@ -2756,7 +2838,7 @@
                                                    >
                                                       ➕
                                                       <b class="cn">Cn</b>
-                                                      🟠🟣🟢🔴🟤⚫
+                                                      🟠🟣🟢🔴🟤⚫🟡
                                                    </button>
                                                 </td>
                                              </tr>
@@ -2796,6 +2878,7 @@
                               margin-left: 5px;
                               text-align: left;
                               font-size: 18px;
+                              width: 400px;
                               color: Olive;
                               overflow-wrap: normal;
                            "
@@ -2815,7 +2898,7 @@
                               color: Crimson;
                               width: 400px;
                               overflow-wrap: normal;
-                              line-height: 1.1;
+                              line-height: 1.4;
                               padding-top: 5px;
                               padding-bottom: 5px;
                            "
